@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniConvert Studio — Universal In-Browser File Converter &amp; Android App</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">⚡</div>
+      <div>
+        <h1>OmniConvert Studio</h1>
+        <p class="subtitle">100% Client-Side Converter • Resizer • Compressor • Audio Extractor • PDF &amp; Data</p>
+      </div>
+    </div>
+
+    <nav class="mode-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="single">Single Studio</button>
+      <button class="tab-btn" data-tab="batch">Batch &amp; Merge</button>
+      <button class="tab-btn" data-tab="matrix">Format Matrix</button>
+    </nav>
+
+    <div class="header-actions">
+      <a
+        class="btn btn-android"
+        href="https://github.com/marwans200/omniconvert/releases/latest/download/OmniConvert-v1.0.0.apk"
+        target="_blank"
+        rel="noopener"
+      >
+        📱 Download Android APK
+      </a>
+      <div class="status-pill online" id="engineStatus">
+        <span class="dot"></span>
+        <span>Browser Engine Ready</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Android App Promo Banner -->
+    <section class="app-banner">
+      <div class="app-banner-text">
+        <span class="badge badge-android">ANDROID APP • SIGNED RELEASE</span>
+        <h2>Want native offline speed on your phone?</h2>
+        <p>
+          Get the signed <strong>OmniConvert Studio Android APK</strong> (Jetpack Compose + FFmpegKit) for fast on-device
+          MKV↔MP4, MP3↔WAV, audio extraction, image resizing/compression, PDF tools, and file-share integration.
+        </p>
+      </div>
+      <div class="app-banner-actions">
+        <a
+          class="btn btn-primary"
+          href="https://github.com/marwans200/omniconvert/releases/latest/download/OmniConvert-v1.0.0.apk"
+          target="_blank"
+          rel="noopener"
+        >
+          ⬇ Download APK (v1.0.0)
+        </a>
+        <a
+          class="btn btn-secondary"
+          href="https://github.com/marwans200/omniconvert/releases/latest"
+          target="_blank"
+          rel="noopener"
+        >
+          GitHub Releases ↗
+        </a>
+        <a
+          class="btn btn-secondary"
+          href="https://github.com/marwans200/omniconvert"
+          target="_blank"
+          rel="noopener"
+        >
+          Source Code ↗
+        </a>
+      </div>
+    </section>
+
+    <!-- TAB 1: SINGLE FILE STUDIO -->
+    <section class="tab-panel active" id="tab-single">
+      <div class="studio-grid">
+        <!-- Left Column -->
+        <div class="card">
+          <div class="dropzone" id="singleDropzone">
+            <input type="file" id="singleFileInput" hidden />
+            <div class="drop-icon">📂</div>
+            <h2>Drop any file here</h2>
+            <p>Everything processes locally in your browser — nothing leaves your device.</p>
+            <button type="button" class="btn btn-secondary" id="browseSingleBtn">Choose File</button>
+          </div>
+
+          <div class="file-meta hidden" id="singleFileMeta">
+            <div class="meta-header">
+              <div>
+                <span class="badge" id="metaCategoryBadge">FILE</span>
+                <h3 id="metaFilename">filename.ext</h3>
+              </div>
+              <button class="btn-icon" id="clearSingleBtn" title="Clear file">✕</button>
+            </div>
+            <div class="meta-chips" id="metaChips"></div>
+
+            <div class="preview-box hidden" id="sourcePreviewBox">
+              <div class="preview-label">Source Preview</div>
+              <div id="sourcePreviewContent"></div>
+            </div>
+          </div>
+
+          <div class="presets-bar">
+            <span class="presets-title">Quick Recipes:</span>
+            <button class="preset-chip" data-preset="mkv2mp4">MKV → MP4</button>
+            <button class="preset-chip" data-preset="extract_mp3">Extract MP3</button>
+            <button class="preset-chip" data-preset="mp3_wav">MP3 ↔ WAV</button>
+            <button class="preset-chip" data-preset="img_compress">Compress &amp; Resize Image</button>
+            <button class="preset-chip" data-preset="img2pdf">PNG/JPG → PDF</button>
+            <button class="preset-chip" data-preset="pdf2png">PDF → Images</button>
+          </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="card">
+          <div class="section-head">
+            <h2>1. Target Extension</h2>
+            <input type="text" id="targetSearch" class="search-input" placeholder="Filter formats (e.g. mp4, wav, pdf)…" />
+          </div>
+
+          <div class="target-grid" id="targetGrid">
+            <div class="empty-hint">Upload a file on the left to unlock compatible target extensions.</div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="section-head">
+            <h2>2. Resize, Compress &amp; Edit</h2>
+            <button class="btn-link" id="resetOptionsBtn" type="button">Reset edits</button>
+          </div>
+
+          <div id="optionsContainer" class="options-container">
+            <div class="empty-hint">Editing &amp; compression controls appear automatically for your file type.</div>
+          </div>
+
+          <div class="action-bar">
+            <button class="btn btn-primary btn-lg" id="convertBtn" disabled>
+              <span id="convertBtnText">Convert File</span>
+            </button>
+          </div>
+
+          <div class="progress-wrap hidden" id="singleProgress">
+            <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width: 15%"></div></div>
+            <span class="progress-label" id="progressLabel">Processing conversion…</span>
+          </div>
+
+          <div class="result-card hidden" id="singleResult">
+            <div class="result-head">
+              <div>
+                <span class="badge badge-success">DONE</span>
+                <h3 id="resultFilename">output.mp4</h3>
+              </div>
+              <a class="btn btn-primary" id="resultDownloadBtn" href="#" download>⬇ Download</a>
+            </div>
+            <div class="size-compare" id="sizeCompare"></div>
+            <div class="preview-box hidden" id="resultPreviewBox">
+              <div class="preview-label">Converted Output Preview</div>
+              <div id="resultPreviewContent"></div>
+            </div>
+          </div>
+
+          <div class="error-banner hidden" id="singleError"></div>
+        </div>
+      </div>
+
+      <div class="card history-card hidden" id="historyCard">
+        <div class="section-head">
+          <h2>Recent Conversions</h2>
+          <button class="btn-link" id="clearHistoryBtn">Clear</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BATCH & MERGE -->
+    <section class="tab-panel" id="tab-batch">
+      <div class="card">
+        <div class="dropzone" id="batchDropzone">
+          <input type="file" id="batchFileInput" multiple hidden />
+          <div class="drop-icon">🗂️</div>
+          <h2>Drop multiple files for Batch Convert or Merge</h2>
+          <p>Convert images/audio/videos in batch to ZIP, merge PNG/JPG/PDFs into one PDF, or pack files into ZIP</p>
+          <button type="button" class="btn btn-secondary" id="browseBatchBtn">Select Multiple Files</button>
+        </div>
+
+        <div class="batch-controls hidden" id="batchControls">
+          <div class="batch-row">
+            <div class="field">
+              <label>Batch Action</label>
+              <select id="batchMode">
+                <option value="individual">Convert each file individually → Download ZIP</option>
+                <option value="merge_pdf">Merge Images / PDFs → Single PDF</option>
+                <option value="pack_archive">Pack all files → ZIP</option>
+              </select>
+            </div>
+            <div class="field" id="batchTargetField">
+              <label>Target Format</label>
+              <select id="batchTargetExt">
+                <optgroup label="Images">
+                  <option value="webp">WEBP</option>
+                  <option value="jpg">JPG</option>
+                  <option value="png">PNG</option>
+                  <option value="pdf">PDF</option>
+                </optgroup>
+                <optgroup label="Video (FFmpeg WASM)">
+                  <option value="mp4">MP4</option>
+                  <option value="webm">WEBM</option>
+                  <option value="gif">GIF</option>
+                </optgroup>
+                <optgroup label="Audio (FFmpeg WASM)">
+                  <option value="mp3">MP3</option>
+                  <option value="wav">WAV</option>
+                  <option value="ogg">OGG</option>
+                </optgroup>
+                <optgroup label="Archive">
+                  <option value="zip">ZIP</option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="field">
+              <label>Optional Max Width / Quality</label>
+              <div class="inline-inputs">
+                <input type="number" id="batchWidth" placeholder="Width px" min="16" />
+                <input type="number" id="batchQuality" placeholder="Quality (1-100)" min="1" max="100" value="85" />
+              </div>
+            </div>
+          </div>
+
+          <div class="batch-list" id="batchFileList"></div>
+
+          <div class="action-bar">
+            <button class="btn btn-secondary" id="clearBatchBtn">Clear Queue</button>
+            <button class="btn btn-primary btn-lg" id="runBatchBtn">Run Batch Job</button>
+          </div>
+        </div>
+
+        <div class="result-card hidden" id="batchResult"></div>
+        <div class="error-banner hidden" id="batchError"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FORMAT MATRIX -->
+    <section class="tab-panel" id="tab-matrix">
+      <div class="card">
+        <h2>In-Browser Format Matrix</h2>
+        <p class="subtitle">Powered client-side by HTML5 Canvas, pdf-lib, PDF.js, JSZip, js-yaml, and FFmpeg WebAssembly.</p>
+        <div class="matrix-grid" id="matrixGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -15,6 +15,7 @@ android/.idea/
 *.aab
 *.keystore
 *.jks
+android/keystore.properties
 
 # OS / Editor
 .DS_Store
