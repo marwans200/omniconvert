@@ -614,18 +614,18 @@ private fun ResultCard(
     val deltaLabel = if (pct <= 0) "${kotlin.math.abs(pct)}% smaller" else "+$pct% larger"
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF0E2A25)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF18160B)),
         shape = RoundedCornerShape(14.dp),
-        modifier = Modifier.fillMaxWidth().border(1.dp, StudioSuccess.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+        modifier = Modifier.fillMaxWidth().border(1.dp, StudioAccent.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(res.outputFilename, fontWeight = FontWeight.Bold, color = Color.White)
-            Text("${formatBytes(res.originalSize)} → ${formatBytes(res.outputSize)} ($deltaLabel)", color = Color(0xFFA7F3D0), fontSize = 13.sp)
+            Text("${formatBytes(res.originalSize)} → ${formatBytes(res.outputSize)} ($deltaLabel)", color = Color(0xFFFDE047), fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onSave, colors = ButtonDefaults.buttonColors(containerColor = StudioSuccess)) {
+                Button(onClick = onSave, colors = ButtonDefaults.buttonColors(containerColor = StudioAccent, contentColor = Color.Black)) {
                     Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Save")
+                    Text("Save", fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(onClick = onShare) {
                     Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
