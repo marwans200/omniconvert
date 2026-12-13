@@ -63,7 +63,7 @@ fun OmniConvertApp(viewModel: OmniConvertViewModel) {
                             modifier = Modifier
                                 .size(34.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Brush.linearGradient(listOf(StudioAccent, StudioCyan))),
+                                .background(StudioAccent),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(Icons.Default.Bolt, contentDescription = null, tint = Color.Black)
@@ -614,13 +614,13 @@ private fun ResultCard(
     val deltaLabel = if (pct <= 0) "${kotlin.math.abs(pct)}% smaller" else "+$pct% larger"
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF18160B)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF000000)),
         shape = RoundedCornerShape(14.dp),
-        modifier = Modifier.fillMaxWidth().border(1.dp, StudioAccent.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+        modifier = Modifier.fillMaxWidth().border(1.dp, StudioAccent, RoundedCornerShape(14.dp))
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(res.outputFilename, fontWeight = FontWeight.Bold, color = Color.White)
-            Text("${formatBytes(res.originalSize)} → ${formatBytes(res.outputSize)} ($deltaLabel)", color = Color(0xFFFDE047), fontSize = 13.sp)
+            Text("${formatBytes(res.originalSize)} → ${formatBytes(res.outputSize)} ($deltaLabel)", color = StudioAccent, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onSave, colors = ButtonDefaults.buttonColors(containerColor = StudioAccent, contentColor = Color.Black)) {
                     Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
