@@ -1,0 +1,15 @@
+fastapi>=0.115.0
+uvicorn>=0.32.0
+python-multipart>=0.0.12
+pillow>=11.0.0
+imageio-ffmpeg>=0.5.1
+pypdf>=5.0.0
+reportlab>=4.2.0
+pymupdf>=1.25.0
+pyyaml>=6.0.2
+openpyxl>=3.1.5
+python-docx>=1.1.2
+markdown>=3.7
+beautifulsoup4>=4.12.3
+tomli-w>=1.1.0
+pytest>=8.3.0

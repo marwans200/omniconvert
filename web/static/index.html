@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniConvert Studio — Universal File Converter & Editor</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">⚡</div>
+      <div>
+        <h1>OmniConvert Studio</h1>
+        <p class="subtitle">Universal Converter • Resizer • Compressor • Audio Extractor • Editor</p>
+      </div>
+    </div>
+
+    <nav class="mode-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="single">Single Studio</button>
+      <button class="tab-btn" data-tab="batch">Batch &amp; Merge</button>
+      <button class="tab-btn" data-tab="matrix">Format Matrix</button>
+    </nav>
+
+    <div class="status-pill" id="serverStatus">
+      <span class="dot"></span>
+      <span>Checking engine…</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: SINGLE FILE STUDIO -->
+    <section class="tab-panel active" id="tab-single">
+      <div class="studio-grid">
+        <!-- Left Column: Dropzone + File Info + Preview -->
+        <div class="card">
+          <div class="dropzone" id="singleDropzone">
+            <input type="file" id="singleFileInput" hidden />
+            <div class="drop-icon">📂</div>
+            <h2>Drop any file here</h2>
+            <p>Video, Audio, Image, PDF, Word, Excel, JSON/YAML/CSV, Ebook, or Archive</p>
+            <button type="button" class="btn btn-secondary" id="browseSingleBtn">Choose File</button>
+          </div>
+
+          <div class="file-meta hidden" id="singleFileMeta">
+            <div class="meta-header">
+              <div>
+                <span class="badge" id="metaCategoryBadge">FILE</span>
+                <h3 id="metaFilename">filename.ext</h3>
+              </div>
+              <button class="btn-icon" id="clearSingleBtn" title="Clear file">✕</button>
+            </div>
+            <div class="meta-chips" id="metaChips"></div>
+
+            <div class="preview-box hidden" id="sourcePreviewBox">
+              <div class="preview-label">Source Preview</div>
+              <div id="sourcePreviewContent"></div>
+            </div>
+          </div>
+
+          <!-- Quick Presets -->
+          <div class="presets-bar">
+            <span class="presets-title">Quick Recipes:</span>
+            <button class="preset-chip" data-preset="mkv2mp4">MKV → MP4</button>
+            <button class="preset-chip" data-preset="extract_mp3">Extract MP3</button>
+            <button class="preset-chip" data-preset="mp3_wav">MP3 ↔ WAV</button>
+            <button class="preset-chip" data-preset="img_compress">Compress &amp; Resize Image</button>
+            <button class="preset-chip" data-preset="img2pdf">PNG/JPG → PDF</button>
+            <button class="preset-chip" data-preset="pdf2png">PDF → Images</button>
+          </div>
+        </div>
+
+        <!-- Right Column: Target Format + Editor Controls + Convert Action -->
+        <div class="card">
+          <div class="section-head">
+            <h2>1. Target Extension</h2>
+            <input type="text" id="targetSearch" class="search-input" placeholder="Filter formats (e.g. mp4, wav, pdf)…" />
+          </div>
+
+          <div class="target-grid" id="targetGrid">
+            <div class="empty-hint">Upload a file on the left to unlock all compatible target extensions, or pick any format below once loaded.</div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="section-head">
+            <h2>2. Resize, Compress &amp; Edit</h2>
+            <button class="btn-link" id="resetOptionsBtn" type="button">Reset edits</button>
+          </div>
+
+          <div id="optionsContainer" class="options-container">
+            <!-- Dynamically populated for Image / Video / Audio / Document / Data / Archive -->
+            <div class="empty-hint">Editing &amp; compression controls appear automatically for your file type.</div>
+          </div>
+
+          <div class="action-bar">
+            <button class="btn btn-primary btn-lg" id="convertBtn" disabled>
+              <span id="convertBtnText">Convert File</span>
+            </button>
+          </div>
+
+          <div class="progress-wrap hidden" id="singleProgress">
+            <div class="progress-bar"><div class="progress-fill indeterminate"></div></div>
+            <span class="progress-label">Processing conversion…</span>
+          </div>
+
+          <div class="result-card hidden" id="singleResult">
+            <div class="result-head">
+              <div>
+                <span class="badge badge-success">DONE</span>
+                <h3 id="resultFilename">output.mp4</h3>
+              </div>
+              <a class="btn btn-primary" id="resultDownloadBtn" href="#" download>⬇ Download</a>
+            </div>
+            <div class="size-compare" id="sizeCompare"></div>
+            <div class="preview-box hidden" id="resultPreviewBox">
+              <div class="preview-label">Converted Output Preview</div>
+              <div id="resultPreviewContent"></div>
+            </div>
+          </div>
+
+          <div class="error-banner hidden" id="singleError"></div>
+        </div>
+      </div>
+
+      <!-- Recent Conversions History -->
+      <div class="card history-card hidden" id="historyCard">
+        <div class="section-head">
+          <h2>Recent Conversions</h2>
+          <button class="btn-link" id="clearHistoryBtn">Clear</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BATCH & MERGE -->
+    <section class="tab-panel" id="tab-batch">
+      <div class="card">
+        <div class="dropzone" id="batchDropzone">
+          <input type="file" id="batchFileInput" multiple hidden />
+          <div class="drop-icon">🗂️</div>
+          <h2>Drop multiple files for Batch Convert or Merge</h2>
+          <p>Convert a folder of images/audio/videos at once, merge PNG/JPG/PDFs into one PDF, or pack into ZIP/TAR.GZ</p>
+          <button type="button" class="btn btn-secondary" id="browseBatchBtn">Select Multiple Files</button>
+        </div>
+
+        <div class="batch-controls hidden" id="batchControls">
+          <div class="batch-row">
+            <div class="field">
+              <label>Batch Action</label>
+              <select id="batchMode">
+                <option value="individual">Convert each file individually → Download ZIP</option>
+                <option value="merge_pdf">Merge Images / PDFs → Single PDF</option>
+                <option value="pack_archive">Pack all files → Archive</option>
+              </select>
+            </div>
+            <div class="field" id="batchTargetField">
+              <label>Target Format</label>
+              <select id="batchTargetExt">
+                <optgroup label="Images">
+                  <option value="webp">WEBP</option>
+                  <option value="jpg">JPG</option>
+                  <option value="png">PNG</option>
+                  <option value="pdf">PDF</option>
+                </optgroup>
+                <optgroup label="Video">
+                  <option value="mp4">MP4</option>
+                  <option value="mkv">MKV</option>
+                  <option value="webm">WEBM</option>
+                  <option value="gif">GIF</option>
+                </optgroup>
+                <optgroup label="Audio">
+                  <option value="mp3">MP3</option>
+                  <option value="wav">WAV</option>
+                  <option value="flac">FLAC</option>
+                  <option value="aac">AAC</option>
+                </optgroup>
+                <optgroup label="Archives">
+                  <option value="zip">ZIP</option>
+                  <option value="tar.gz">TAR.GZ</option>
+                  <option value="tar">TAR</option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="field">
+              <label>Optional Max Width / Quality</label>
+              <div class="inline-inputs">
+                <input type="number" id="batchWidth" placeholder="Width px" min="16" />
+                <input type="number" id="batchQuality" placeholder="Quality (1-100)" min="1" max="100" value="85" />
+              </div>
+            </div>
+          </div>
+
+          <div class="batch-list" id="batchFileList"></div>
+
+          <div class="action-bar">
+            <button class="btn btn-secondary" id="clearBatchBtn">Clear Queue</button>
+            <button class="btn btn-primary btn-lg" id="runBatchBtn">Run Batch Job</button>
+          </div>
+        </div>
+
+        <div class="result-card hidden" id="batchResult"></div>
+        <div class="error-banner hidden" id="batchError"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FORMAT MATRIX -->
+    <section class="tab-panel" id="tab-matrix">
+      <div class="card">
+        <h2>Supported Universal Format Matrix</h2>
+        <p class="subtitle">Every format below is supported directly by OmniConvert Studio's local conversion engine.</p>
+        <div class="matrix-grid" id="matrixGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
