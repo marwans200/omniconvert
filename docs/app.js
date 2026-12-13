@@ -816,32 +816,78 @@ function escHtml(s) {
 /* -------------------------------------------------------------------------
    3. Client-Side Video & Audio via FFmpeg.wasm (single-thread, GitHub Pages safe)
    ------------------------------------------------------------------------- */
+async function fetchBlobWithProgress(urls, mimeType, label) {
+  let lastErr;
+  for (const url of urls) {
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching ${url}`);
+      const total = Number(resp.headers.get('content-length')) || 32100000;
+      if (!resp.body) {
+        const buf = await resp.arrayBuffer();
+        return URL.createObjectURL(new Blob([buf], { type: mimeType }));
+      }
+      const reader = resp.body.getReader();
+      const chunks = [];
+      let loaded = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.byteLength;
+        if (label) {
+          const pct = Math.min(85, Math.max(10, Math.round((loaded / total) * 85)));
+          const mb = (loaded / (1024 * 1024)).toFixed(1);
+          const totalMb = (total / (1024 * 1024)).toFixed(1);
+          setProgress(pct, `${label}: ${mb} / ${totalMb} MB…`);
+        }
+      }
+      return URL.createObjectURL(new Blob(chunks, { type: mimeType }));
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error(`Failed to fetch ${label || 'FFmpeg core'}`);
+}
+
 async function ensureFfmpeg() {
   if (state.ffmpeg) return state.ffmpeg;
   if (state.ffmpegLoading) return state.ffmpegLoading;
 
   state.ffmpegLoading = (async () => {
-    setProgress(15, 'Loading FFmpeg WebAssembly (~31 MB, cached by browser)…');
-    const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
-      import('https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js'),
-      import('https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js'),
-    ]);
+    try {
+      setProgress(8, 'Initializing FFmpeg WebAssembly engine…');
+      const { FFmpeg } = await import('./vendor/ffmpeg/index.js');
 
-    const ffmpeg = new FFmpeg();
-    ffmpeg.on('progress', ({ progress }) => {
-      const pct = Math.max(20, Math.min(98, Math.round((progress || 0) * 100)));
-      setProgress(pct, `FFmpeg processing… ${pct}%`);
-    });
+      const ffmpeg = new FFmpeg();
+      ffmpeg.on('progress', ({ progress }) => {
+        const pct = Math.max(20, Math.min(98, Math.round((progress || 0) * 100)));
+        setProgress(pct, `FFmpeg processing… ${pct}%`);
+      });
 
-    const coreBase = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
-    const workerUrl = await toBlobURL('https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/worker.js', 'text/javascript');
-    await ffmpeg.load({
-      coreURL: await toBlobURL(`${coreBase}/ffmpeg-core.js`, 'text/javascript'),
-      wasmURL: await toBlobURL(`${coreBase}/ffmpeg-core.wasm`, 'application/wasm'),
-      classWorkerURL: workerUrl,
-    });
-    state.ffmpeg = ffmpeg;
-    return ffmpeg;
+      const jsUrls = [
+        'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.js',
+        'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.js',
+      ];
+      const wasmUrls = [
+        'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm',
+        'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm',
+      ];
+
+      const coreURL = await fetchBlobWithProgress(jsUrls, 'text/javascript', null);
+      const wasmURL = await fetchBlobWithProgress(wasmUrls, 'application/wasm', 'Downloading FFmpeg WASM');
+
+      setProgress(90, 'Starting FFmpeg WebAssembly worker…');
+      await Promise.race([
+        ffmpeg.load({ coreURL, wasmURL }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('FFmpeg WASM worker timed out')), 45000)),
+      ]);
+      state.ffmpeg = ffmpeg;
+      return ffmpeg;
+    } catch (err) {
+      state.ffmpegLoading = null;
+      throw err;
+    }
   })();
 
   return state.ffmpegLoading;
@@ -889,11 +935,22 @@ async function convertMediaClient(file, sourceExt, targetExt, opts) {
     args.push(outName);
   }
 
-  await ffmpeg.exec(args);
-  const outBytes = await ffmpeg.readFile(outName);
-  await ffmpeg.deleteFile(inName).catch(() => {});
-  await ffmpeg.deleteFile(outName).catch(() => {});
-  return { blob: new Blob([outBytes.buffer], { type: MIME_MAP[targetExt] || 'application/octet-stream' }), ext: targetExt };
+  const logs = [];
+  const logHandler = ({ message }) => { if (message) logs.push(message); };
+  ffmpeg.on('log', logHandler);
+  try {
+    setProgress(92, 'Converting media with FFmpeg WebAssembly…');
+    const rc = await ffmpeg.exec(args);
+    if (rc !== 0) {
+      throw new Error(`FFmpeg exited with code ${rc}:\n${logs.slice(-10).join('\n')}`);
+    }
+    const outBytes = await ffmpeg.readFile(outName);
+    await ffmpeg.deleteFile(inName).catch(() => {});
+    await ffmpeg.deleteFile(outName).catch(() => {});
+    return { blob: new Blob([outBytes.buffer], { type: MIME_MAP[targetExt] || 'application/octet-stream' }), ext: targetExt };
+  } finally {
+    ffmpeg.off('log', logHandler);
+  }
 }
 
 /* -------------------------------------------------------------------------
